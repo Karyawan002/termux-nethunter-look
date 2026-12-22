@@ -78,3 +78,27 @@ Jalankan script lagi lalu pilih menu `4`. Backup tampilan lama disimpan di:
 ```text
 ~/.termux-nethunter-look-backup/
 ```
+
+## Versi Zsh
+
+Untuk tampilan Termux berbasis **Zsh** (bukan bash):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Karyawan002/termux-nethunter-look/main/termux-zsh-look.sh -o ~/termux-zsh-look.sh
+bash ~/termux-zsh-look.sh
+```
+
+Pilihan tema:
+
+1. **Kali-like** — Oh My Zsh dengan tema mirip prompt dua baris Kali Linux
+2. **Powerlevel10k** — prompt modern penuh ikon (jalankan `p10k configure` setelahnya)
+3. **Pure Zsh** — ringan, tanpa Oh My Zsh
+
+Semua pilihan dilengkapi `zsh-autosuggestions`, `zsh-syntax-highlighting`, nama tampilan **Jangkung**, pilihan warna prompt, dan perintah `spek` untuk logo NetHunter + spek HP. Zsh dijadikan shell bawaan Termux.
+
+Kembalikan `.zshrc` lama:
+
+```bash
+bash ~/termux-zsh-look.sh --restore
+chsh -s bash
+```
