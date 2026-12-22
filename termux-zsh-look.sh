@@ -164,7 +164,7 @@ alias install='pkg install'
 alias debian='proot-distro login debian'
 alias ubuntu='proot-distro login ubuntu'
 alias kali='proot-distro login kali'
-alias spek='neofetch --ascii_distro Kali --ascii_colors 2 2 2 2 2 2 --colors 2 7 2 2 2 7 --color_blocks off'
+alias spek='neofetch --ascii_distro Kali --ascii_colors 1 1 1 1 1 1 --colors 2 7 2 2 2 7 --color_blocks off'
 alias jangkung='spek'
 EOF
 

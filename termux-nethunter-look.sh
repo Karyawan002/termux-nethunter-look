@@ -186,7 +186,7 @@ __jangkung_prop() {
 
 __termux_look_banner() {
   if command -v neofetch >/dev/null 2>&1; then
-    neofetch --ascii_distro Kali --ascii_colors 2 2 2 2 2 2 --colors 2 7 2 2 2 7 --color_blocks off 2>/dev/null && return 0
+    neofetch --ascii_distro Kali --ascii_colors 1 1 1 1 1 1 --colors 2 7 2 2 2 7 --color_blocks off 2>/dev/null && return 0
   fi
   local model brand android sdk arch soc cores kernel shell_name
   local mem_total_kb mem_avail_kb mem_used_mb mem_total_mb
