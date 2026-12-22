@@ -1,0 +1,291 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Termux NetHunter Look
+# Mengubah tampilan Termux menjadi gaya Ubuntu / Debian / Kali NetHunter.
+# Tanpa root. Ini hanya tampilan + prompt + banner, bukan kernel NetHunter.
+# Opsional: memasang Debian/Ubuntu/Kali asli (userland) via proot-distro.
+
+set -u
+
+TERMUX_HOME="${HOME:-/data/data/com.termux/files/home}"
+TERMUX_DIR="$TERMUX_HOME/.termux"
+BACKUP_DIR="$TERMUX_HOME/.termux-nethunter-look-backup"
+MARKER_START="# >>> termux-nethunter-look >>>"
+MARKER_END="# <<< termux-nethunter-look <<<"
+
+say() { printf '%s\n' "$*"; }
+ask() {
+  local prompt="$1" answer
+  printf '%s' "$prompt" >&2
+  IFS= read -r answer || answer=""
+  printf '%s' "$answer"
+}
+
+backup_file() {
+  local file="$1"
+  if [ -f "$file" ] && [ ! -f "$BACKUP_DIR/$(basename "$file").bak" ]; then
+    cp "$file" "$BACKUP_DIR/$(basename "$file").bak"
+  fi
+}
+
+remove_block() {
+  local file="$1"
+  [ -f "$file" ] || return 0
+  awk -v start="$MARKER_START" -v end="$MARKER_END" '
+    $0 == start {skip=1; next}
+    $0 == end {skip=0; next}
+    !skip {print}
+  ' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
+}
+
+write_colors() {
+  local theme="$1"
+  mkdir -p "$TERMUX_DIR" "$BACKUP_DIR"
+  backup_file "$TERMUX_DIR/colors.properties"
+  backup_file "$TERMUX_DIR/termux.properties"
+
+  case "$theme" in
+    ubuntu)
+      cat > "$TERMUX_DIR/colors.properties" <<'EOF'
+background: #300A24
+foreground: #FFFFFF
+cursor: #E95420
+color0: #2C001E
+color1: #CC0000
+color2: #4E9A06
+color3: #C4A000
+color4: #3465A4
+color5: #75507B
+color6: #06989A
+color7: #D3D7CF
+color8: #555753
+color9: #EF2929
+color10: #8AE234
+color11: #FCE94F
+color12: #729FCF
+color13: #AD7FA8
+color14: #34E2E2
+color15: #EEEEEC
+EOF
+      ;;
+    debian)
+      cat > "$TERMUX_DIR/colors.properties" <<'EOF'
+background: #0B0F14
+foreground: #E6E6E6
+cursor: #D70A53
+color0: #1C1C1C
+color1: #D70A53
+color2: #5FD35F
+color3: #FFD75F
+color4: #5FAFFF
+color5: #AF87FF
+color6: #5FD7D7
+color7: #D0D0D0
+color8: #585858
+color9: #FF5F87
+color10: #87FF87
+color11: #FFFF87
+color12: #87AFFF
+color13: #D7AFFF
+color14: #87FFFF
+color15: #FFFFFF
+EOF
+      ;;
+    *)
+      # Kali NetHunter style: hitam, hijau neon, aksen biru.
+      cat > "$TERMUX_DIR/colors.properties" <<'EOF'
+background: #050505
+foreground: #EDEDED
+cursor: #00FF66
+color0: #0A0A0A
+color1: #FF3131
+color2: #00FF66
+color3: #F5E663
+color4: #367BF0
+color5: #B26BFF
+color6: #00E5FF
+color7: #D9D9D9
+color8: #4D4D4D
+color9: #FF6B6B
+color10: #5CFF8F
+color11: #FFF59D
+color12: #6EA8FF
+color13: #CE93D8
+color14: #6FF3FF
+color15: #FFFFFF
+EOF
+      ;;
+  esac
+
+  # Extra keys gaya desktop Linux + cursor bar.
+  # Baris lama extra-keys dihapus dulu agar tidak dobel.
+  if [ -f "$TERMUX_DIR/termux.properties" ]; then
+    grep -v '^extra-keys' "$TERMUX_DIR/termux.properties" \
+      | grep -v '^terminal-cursor-style' \
+      | grep -v '^terminal-cursor-blink-rate' > "$TERMUX_DIR/termux.properties.tmp" || true
+    mv "$TERMUX_DIR/termux.properties.tmp" "$TERMUX_DIR/termux.properties"
+  fi
+  cat >> "$TERMUX_DIR/termux.properties" <<'EOF'
+terminal-cursor-style = bar
+terminal-cursor-blink-rate = 500
+extra-keys = [['ESC','/','-','HOME','UP','END','PGUP'],['TAB','CTRL','ALT','LEFT','DOWN','RIGHT','PGDN']]
+EOF
+}
+
+write_shell_theme() {
+  local theme="$1" user_name host_name distro_label prompt_color
+  user_name="$(ask 'Nama user di prompt [Jangkung]: ')"
+  user_name="${user_name:-Jangkung}"
+  host_name="$(ask 'Nama host di prompt [nethunter]: ')"
+  host_name="${host_name:-nethunter}"
+
+  case "$theme" in
+    ubuntu) distro_label="Ubuntu"; prompt_color="38;5;208" ;;
+    debian) distro_label="Debian GNU/Linux"; prompt_color="38;5;161" ;;
+    *) distro_label="Kali NetHunter"; prompt_color="38;5;46" ;;
+  esac
+
+  mkdir -p "$BACKUP_DIR"
+  backup_file "$TERMUX_HOME/.bashrc"
+  touch "$TERMUX_HOME/.bashrc"
+  remove_block "$TERMUX_HOME/.bashrc"
+
+  cat >> "$TERMUX_HOME/.bashrc" <<EOF
+$MARKER_START
+# Tema tampilan $distro_label untuk Termux (tanpa root)
+export TERMUX_LOOK_USER="$user_name"
+export TERMUX_LOOK_HOST="$host_name"
+export TERMUX_LOOK_DISTRO="$distro_label"
+export CLICOLOR=1
+export LS_COLORS='di=1;34:ln=1;36:ex=1;32:*.sh=1;32:*.py=1;33:*.zip=1;31:*.tar=1;31:*.gz=1;31'
+
+alias ll='ls -lah --color=auto'
+alias la='ls -A --color=auto'
+alias l='ls -CF --color=auto'
+alias cls='clear'
+alias update='pkg update && pkg upgrade'
+alias install='pkg install'
+alias debian='proot-distro login debian'
+alias ubuntu='proot-distro login ubuntu'
+alias kali='proot-distro login kali'
+
+__termux_look_banner() {
+  printf '\\033[1;${prompt_color}m'
+  cat <<'BANNER'
+      _  _    _  _  ___ _  __ _   _ _  _  ___
+   _ | |/ \  | \| |/ __| |/ /| | | | \| |/ __|
+  | || / _ \ | .  | (_ | ' < | |_| | .  | (_ |
+   \__/_/ \_\|_|\_|\___|_|\_\ \___/|_|\_|\___|
+BANNER
+  printf '\\033[0m'
+  printf '  %s style  |  Termux tanpa root\\n' "\$TERMUX_LOOK_DISTRO"
+  printf '  Ketik: debian | ubuntu | kali   (jika distro sudah dipasang)\\n\\n'
+}
+
+# Prompt dua baris gaya Kali:
+# ┌──(user㉿host)-[~/folder]
+# └─$
+PS1='\\[\\033[1;${prompt_color}m\\]┌──(\\[\\033[1;37m\\]\${TERMUX_LOOK_USER}㉿\${TERMUX_LOOK_HOST}\\[\\033[1;${prompt_color}m\\])-[\\[\\033[1;37m\\]\\w\\[\\033[1;${prompt_color}m\\]]\\n└─\\[\\033[1;37m\\]\\$ \\[\\033[0m\\]'
+
+if [ -z "\${TERMUX_LOOK_SHOWN:-}" ]; then
+  export TERMUX_LOOK_SHOWN=1
+  __termux_look_banner
+fi
+$MARKER_END
+EOF
+}
+
+install_distro() {
+  local distro="$1"
+  say ""
+  say "Memasang $distro asli (userland Linux) via proot-distro..."
+  say "Ini butuh internet dan ruang kosong. Tanpa root."
+  pkg update -y && pkg install -y proot-distro || return 1
+  if proot-distro list 2>/dev/null | grep -qi "$distro"; then
+    proot-distro install "$distro" || say "Distro mungkin sudah terpasang."
+  else
+    say "Alias $distro tidak ditemukan di proot-distro versi ini."
+    say "Cek daftar dengan: proot-distro list"
+    return 1
+  fi
+  say ""
+  say "Selesai. Masuk ke $distro dengan perintah: $distro"
+  say "Keluar kembali ke Termux dengan perintah: exit"
+}
+
+restore_all() {
+  say "Mengembalikan tampilan Termux seperti semula..."
+  remove_block "$TERMUX_HOME/.bashrc"
+  for name in colors.properties termux.properties; do
+    if [ -f "$BACKUP_DIR/$name.bak" ]; then
+      cp "$BACKUP_DIR/$name.bak" "$TERMUX_DIR/$name"
+    else
+      rm -f "$TERMUX_DIR/$name"
+    fi
+  done
+  if command -v termux-reload-settings >/dev/null 2>&1; then
+    termux-reload-settings || true
+  fi
+  say "Selesai. Tutup lalu buka lagi Termux."
+}
+
+main() {
+  clear 2>/dev/null || true
+  cat <<'EOF'
+========================================
+  TERMUX NETHUNTER LOOK
+  Ubuntu / Debian / Kali NetHunter style
+  Tanpa root
+========================================
+
+Pilih tampilan:
+  1) Kali NetHunter  (hitam + hijau neon)  [disarankan]
+  2) Ubuntu          (ungu khas Ubuntu)
+  3) Debian          (hitam + merah Debian)
+  4) Kembalikan tampilan semula
+  0) Keluar
+EOF
+  local choice theme
+  choice="$(ask 'Pilihan [1]: ')"
+  choice="${choice:-1}"
+
+  case "$choice" in
+    1) theme="nethunter" ;;
+    2) theme="ubuntu" ;;
+    3) theme="debian" ;;
+    4) restore_all; return 0 ;;
+    0) say "Batal."; return 0 ;;
+    *) say "Pilihan tidak dikenal."; return 1 ;;
+  esac
+
+  write_colors "$theme"
+  write_shell_theme "$theme"
+
+  if command -v termux-reload-settings >/dev/null 2>&1; then
+    termux-reload-settings || true
+  fi
+
+  say ""
+  say "Tampilan $theme sudah dipasang."
+  say "Backup tampilan lama ada di: $BACKUP_DIR"
+  say ""
+  say "Mau sekalian pasang Linux aslinya di dalam Termux?"
+  say "  1) Debian   (ringan, stabil) [disarankan]"
+  say "  2) Ubuntu"
+  say "  3) Kali Linux"
+  say "  0) Tidak, tampilan saja"
+  local distro_choice
+  distro_choice="$(ask 'Pilihan [0]: ')"
+  distro_choice="${distro_choice:-0}"
+  case "$distro_choice" in
+    1) install_distro debian ;;
+    2) install_distro ubuntu ;;
+    3) install_distro kali ;;
+    *) say "Oke, tampilan saja." ;;
+  esac
+
+  say ""
+  say "Terakhir: tutup Termux sepenuhnya, lalu buka lagi."
+  say "Prompt baru akan tampil seperti Kali NetHunter."
+}
+
+main "$@"
