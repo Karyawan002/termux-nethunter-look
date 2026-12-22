@@ -37,6 +37,7 @@ restore_zshrc() {
   else
     say "Tidak ada backup .zshrc."
   fi
+  rm -f "$HOME_DIR/.hushlogin"
   say "Untuk kembali ke bash: chsh -s bash"
 }
 
@@ -100,6 +101,7 @@ pkg install -y zsh git curl neofetch termux-api || {
   exit 1
 }
 
+touch "$HOME_DIR/.hushlogin"
 mkdir -p "$BACKUP_DIR"
 if [ -f "$ZSHRC" ] && [ ! -f "$BACKUP_DIR/zshrc.bak" ]; then
   cp "$ZSHRC" "$BACKUP_DIR/zshrc.bak"

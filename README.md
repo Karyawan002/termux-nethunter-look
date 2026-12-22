@@ -8,6 +8,7 @@ Yang diubah:
 - Font terminal Nerd Font pilihan: JetBrainsMono, FiraCode, Hack, atau UbuntuMono (`~/.termux/font.ttf`)
 - Warna font pilihan: hijau neon, cyan, putih, kuning, merah, ungu, atau oranye
 - Extra keys dan cursor (`~/.termux/termux.properties`)
+- Tulisan bawaan "Welcome to Termux" di atas logo disembunyikan (`~/.hushlogin`)
 - Logo Kali NetHunter penuh dari neofetch saat Termux dibuka, dengan spek HP di sampingnya (Android, model HP, chipset, CPU, kernel, RAM, storage, baterai, uptime)
 - Perintah `spek` atau `jangkung` untuk menampilkan logo + spek lagi
 - Prompt dua baris gaya Kali:

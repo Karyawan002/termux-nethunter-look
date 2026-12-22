@@ -155,6 +155,7 @@ write_shell_theme() {
   backup_file "$TERMUX_HOME/.bashrc"
   touch "$TERMUX_HOME/.bashrc"
   remove_block "$TERMUX_HOME/.bashrc"
+  rm -f "$TERMUX_HOME/.hushlogin"
 
   cat >> "$TERMUX_HOME/.bashrc" <<EOF
 $MARKER_START
@@ -449,6 +450,7 @@ EOF
     *) font_color="#00FF66"; font_color_code="38;5;46" ;;
   esac
 
+  touch "$TERMUX_HOME/.hushlogin"
   write_colors "$theme" "$font_color"
   install_font "$font_choice"
   write_shell_theme "$theme" "$font_color_code"
