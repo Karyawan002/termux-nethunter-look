@@ -6,7 +6,8 @@ Yang diubah:
 
 - Warna terminal (`~/.termux/colors.properties`)
 - Extra keys dan cursor (`~/.termux/termux.properties`)
-- Banner saat Termux dibuka
+- Logo Kali NetHunter penuh dari neofetch saat Termux dibuka, dengan spek HP di sampingnya (Android, model HP, chipset, CPU, kernel, RAM, storage, baterai, uptime)
+- Perintah `spek` atau `jangkung` untuk menampilkan logo + spek lagi
 - Prompt dua baris gaya Kali:
 
 ```text

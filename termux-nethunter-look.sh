@@ -155,6 +155,8 @@ $MARKER_START
 export TERMUX_LOOK_USER="$user_name"
 export TERMUX_LOOK_HOST="$host_name"
 export TERMUX_LOOK_DISTRO="$distro_label"
+export USER="$user_name"
+export HOSTNAME="$host_name"
 export CLICOLOR=1
 export LS_COLORS='di=1;34:ln=1;36:ex=1;32:*.sh=1;32:*.py=1;33:*.zip=1;31:*.tar=1;31:*.gz=1;31'
 
@@ -168,18 +170,124 @@ alias debian='proot-distro login debian'
 alias ubuntu='proot-distro login ubuntu'
 alias kali='proot-distro login kali'
 
-__termux_look_banner() {
-  printf '\\033[1;${prompt_color}m'
-  cat <<'BANNER'
-      _  _    _  _  ___ _  __ _   _ _  _  ___
-   _ | |/ \  | \| |/ __| |/ /| | | | \| |/ __|
-  | || / _ \ | .  | (_ | ' < | |_| | .  | (_ |
-   \__/_/ \_\|_|\_|\___|_|\_\ \___/|_|\_|\___|
-BANNER
-  printf '\\033[0m'
-  printf '  %s style  |  Termux tanpa root\\n' "\$TERMUX_LOOK_DISTRO"
-  printf '  Ketik: debian | ubuntu | kali   (jika distro sudah dipasang)\\n\\n'
+__jangkung_prop() {
+  if command -v getprop >/dev/null 2>&1; then
+    getprop "\$1" 2>/dev/null
+  fi
 }
+
+__termux_look_banner() {
+  if command -v neofetch >/dev/null 2>&1; then
+    neofetch --ascii_distro Kali --ascii_colors 2 2 2 2 2 2 --colors 2 7 2 2 2 7 --color_blocks off 2>/dev/null && return 0
+  fi
+  local model brand android sdk arch soc cores kernel shell_name
+  local mem_total_kb mem_avail_kb mem_used_mb mem_total_mb
+  local storage battery uptime_s uptime_h uptime_m width i max logo_line info_line
+
+  model="\$(__jangkung_prop ro.product.model)"
+  brand="\$(__jangkung_prop ro.product.brand)"
+  android="\$(__jangkung_prop ro.build.version.release)"
+  sdk="\$(__jangkung_prop ro.build.version.sdk)"
+  soc="\$(__jangkung_prop ro.soc.model)"
+  [ -z "\$soc" ] && soc="\$(__jangkung_prop ro.hardware)"
+  arch="\$(uname -m 2>/dev/null)"
+  kernel="\$(uname -r 2>/dev/null)"
+  cores="\$(nproc 2>/dev/null || echo '-')"
+  shell_name="bash \${BASH_VERSION%%(*}"
+
+  mem_total_kb="\$(awk '/MemTotal/ {print \$2}' /proc/meminfo 2>/dev/null)"
+  mem_avail_kb="\$(awk '/MemAvailable/ {print \$2}' /proc/meminfo 2>/dev/null)"
+  if [ -n "\$mem_total_kb" ] && [ -n "\$mem_avail_kb" ]; then
+    mem_total_mb=\$((mem_total_kb / 1024))
+    mem_used_mb=\$(((mem_total_kb - mem_avail_kb) / 1024))
+  else
+    mem_total_mb="-"; mem_used_mb="-"
+  fi
+
+  storage="\$(df -h "\$HOME" 2>/dev/null | awk 'NR==2 {print \$3 " / " \$2 " (" \$5 ")"}')"
+  [ -z "\$storage" ] && storage="-"
+
+  battery="-"
+  if command -v termux-battery-status >/dev/null 2>&1; then
+    battery="\$(termux-battery-status 2>/dev/null | awk -F: '/percentage/ {gsub(/[^0-9]/, "", \$2); print \$2 "%"}')"
+    [ -z "\$battery" ] && battery="-"
+  fi
+
+  uptime_s="\$(awk '{print int(\$1)}' /proc/uptime 2>/dev/null)"
+  if [ -n "\$uptime_s" ]; then
+    uptime_h=\$((uptime_s / 3600))
+    uptime_m=\$(((uptime_s % 3600) / 60))
+  else
+    uptime_h="-"; uptime_m="-"
+  fi
+
+  local -a logo=(
+    '              ██████              '
+    '            ██      ██            '
+    '          ██    ██    ██          '
+    '         █     ████     █         '
+    '        █    ██    ██    █        '
+    '       █    █        █    █       '
+    '      █    █    ██    █    █      '
+    '     █    █    ████    █    █     '
+    '    █    █    █    █    █    █    '
+    '     █    █  █      █  █    █     '
+    '      █    ██        ██    █      '
+    '       █      ████████      █       '
+    '        ██                  ██        '
+    '          ██████████████████          '
+    '     K A L I   N E T H U N T E R     '
+    '              JANGKUNG              '
+  )
+
+  local -a info=(
+    "\${TERMUX_LOOK_USER}@\${TERMUX_LOOK_HOST}"
+    "------------------------------"
+    "OS      : Android \${android:-?} (SDK \${sdk:-?})"
+    "HP      : \${brand:-?} \${model:-?}"
+    "Chipset : \${soc:-?}"
+    "CPU     : \$cores core (\$arch)"
+    "Kernel  : \$kernel"
+    "RAM     : \$mem_used_mb MB / \$mem_total_mb MB"
+    "Storage : \$storage"
+    "Baterai : \$battery"
+    "Uptime  : \${uptime_h}j \${uptime_m}m"
+    "Shell   : \$shell_name"
+    "Tema    : \$TERMUX_LOOK_DISTRO"
+    ""
+    "Ketik 'spek' untuk tampil lagi"
+    "Ketik: debian | ubuntu | kali"
+  )
+
+  width="\${COLUMNS:-0}"
+  if [ "\$width" -lt 40 ] 2>/dev/null; then
+    width="\$(tput cols 2>/dev/null || echo 80)"
+  fi
+
+  printf '\\n'
+  if [ "\$width" -ge 86 ]; then
+    max=\${#logo[@]}
+    [ "\${#info[@]}" -gt "\$max" ] && max=\${#info[@]}
+    for ((i=0; i<max; i++)); do
+      logo_line="\${logo[i]:-}"
+      info_line="\${info[i]:-}"
+      printf '\\033[1;${prompt_color}m%-38s\\033[0m %s\\n' "\$logo_line" "\$info_line"
+    done
+  else
+    for logo_line in "\${logo[@]}"; do
+      printf '\\033[1;${prompt_color}m%s\\033[0m\\n' "\$logo_line"
+    done
+    printf '\\n'
+    for info_line in "\${info[@]}"; do
+      printf '%s\\n' "\$info_line"
+    done
+    printf '\\nTips: putar HP mendatar / cubit layar untuk zoom out agar spek tampil di samping logo.\\n'
+  fi
+  printf '\\n'
+}
+
+alias spek='__termux_look_banner'
+alias jangkung='__termux_look_banner'
 
 # Prompt dua baris gaya Kali:
 # ┌──(user㉿host)-[~/folder]
@@ -192,6 +300,16 @@ if [ -z "\${TERMUX_LOOK_SHOWN:-}" ]; then
 fi
 $MARKER_END
 EOF
+}
+
+install_display_tools() {
+  say ""
+  say "Memasang neofetch untuk logo NetHunter penuh + spek HP di sampingnya..."
+  if pkg install -y neofetch termux-api; then
+    say "neofetch siap. Perintah tampil ulang: spek"
+  else
+    say "neofetch gagal dipasang; tampilan cadangan tetap dipakai."
+  fi
 }
 
 install_distro() {
@@ -263,6 +381,8 @@ EOF
   if command -v termux-reload-settings >/dev/null 2>&1; then
     termux-reload-settings || true
   fi
+
+  install_display_tools
 
   say ""
   say "Tampilan $theme sudah dipasang."
