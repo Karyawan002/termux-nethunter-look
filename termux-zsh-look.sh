@@ -169,6 +169,7 @@ EOF
 if [ "$use_omz" = "1" ]; then
   cat >> "$ZSHRC" <<EOF
 
+typeset -g POWERLEVEL9K_INSTANT_PROMPT=quiet
 export ZSH="\$HOME/.oh-my-zsh"
 $theme_line
 $plugins_line
@@ -197,7 +198,7 @@ cat >> "$ZSHRC" <<'EOF'
 
 if [[ -z "${TERMUX_LOOK_SHOWN:-}" ]]; then
   export TERMUX_LOOK_SHOWN=1
-  command -v neofetch >/dev/null 2>&1 && spek
+  command -v neofetch >/dev/null 2>&1 && { clear; spek; }
 fi
 EOF
 
