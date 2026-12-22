@@ -5,6 +5,8 @@ Script untuk mengubah tampilan Termux menjadi gaya **Kali NetHunter**, **Ubuntu*
 Yang diubah:
 
 - Warna terminal (`~/.termux/colors.properties`)
+- Font terminal Nerd Font pilihan: JetBrainsMono, FiraCode, Hack, atau UbuntuMono (`~/.termux/font.ttf`)
+- Warna font pilihan: hijau neon, cyan, putih, kuning, merah, ungu, atau oranye
 - Extra keys dan cursor (`~/.termux/termux.properties`)
 - Logo Kali NetHunter penuh dari neofetch saat Termux dibuka, dengan spek HP di sampingnya (Android, model HP, chipset, CPU, kernel, RAM, storage, baterai, uptime)
 - Perintah `spek` atau `jangkung` untuk menampilkan logo + spek lagi
@@ -31,7 +33,7 @@ curl -fsSL https://raw.githubusercontent.com/Karyawan002/termux-nethunter-look/m
 
 Lalu:
 
-1. Pilih tema `1` untuk Kali NetHunter, `2` Ubuntu, atau `3` Debian.
+1. Pilih tema `1` untuk Kali NetHunter, `2` Ubuntu, atau `3` Debian, lalu pilih font dan warna font.
 2. Nama tampilan bawaan adalah **Jangkung**; tekan Enter untuk memakainya.
 3. Pilih distro jika mau Linux asli, atau `0` untuk tampilan saja.
 4. Tutup Termux sepenuhnya, lalu buka lagi.

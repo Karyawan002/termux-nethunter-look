@@ -38,7 +38,7 @@ remove_block() {
 }
 
 write_colors() {
-  local theme="$1"
+  local theme="$1" font_color="${2:-}"
   mkdir -p "$TERMUX_DIR" "$BACKUP_DIR"
   backup_file "$TERMUX_DIR/colors.properties"
   backup_file "$TERMUX_DIR/termux.properties"
@@ -116,6 +116,11 @@ EOF
       ;;
   esac
 
+  if [ -n "$font_color" ]; then
+    sed -i "s/^foreground:.*/foreground: $font_color/" "$TERMUX_DIR/colors.properties"
+    sed -i "s/^cursor:.*/cursor: $font_color/" "$TERMUX_DIR/colors.properties"
+  fi
+
   # Extra keys gaya desktop Linux + cursor bar.
   # Baris lama extra-keys dihapus dulu agar tidak dobel.
   if [ -f "$TERMUX_DIR/termux.properties" ]; then
@@ -132,7 +137,7 @@ EOF
 }
 
 write_shell_theme() {
-  local theme="$1" user_name host_name distro_label prompt_color
+  local theme="$1" font_color_code="${2:-}" user_name host_name distro_label prompt_color
   user_name="$(ask 'Nama user di prompt [Jangkung]: ')"
   user_name="${user_name:-Jangkung}"
   host_name="$(ask 'Nama host di prompt [nethunter]: ')"
@@ -143,6 +148,8 @@ write_shell_theme() {
     debian) distro_label="Debian GNU/Linux"; prompt_color="38;5;161" ;;
     *) distro_label="Kali NetHunter"; prompt_color="38;5;46" ;;
   esac
+
+  [ -n "$font_color_code" ] && prompt_color="$font_color_code"
 
   mkdir -p "$BACKUP_DIR"
   backup_file "$TERMUX_HOME/.bashrc"
@@ -302,6 +309,35 @@ $MARKER_END
 EOF
 }
 
+install_font() {
+  local choice="$1" archive="" pattern="" label=""
+  case "$choice" in
+    1) archive="JetBrainsMono"; pattern="JetBrainsMonoNerdFontMono-Regular.ttf"; label="JetBrainsMono Nerd Font" ;;
+    2) archive="FiraCode"; pattern="FiraCodeNerdFontMono-Regular.ttf"; label="FiraCode Nerd Font" ;;
+    3) archive="Hack"; pattern="HackNerdFontMono-Regular.ttf"; label="Hack Nerd Font" ;;
+    4) archive="UbuntuMono"; pattern="UbuntuMonoNerdFontMono-Regular.ttf"; label="UbuntuMono Nerd Font" ;;
+    *) say "Font tidak diubah."; return 0 ;;
+  esac
+
+  say ""
+  say "Memasang font $label..."
+  pkg install -y curl unzip >/dev/null 2>&1 || true
+  mkdir -p "$TERMUX_DIR" "$BACKUP_DIR"
+  backup_file "$TERMUX_DIR/font.ttf"
+
+  local tmpdir
+  tmpdir="$(mktemp -d)"
+  if curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/$archive.zip" -o "$tmpdir/font.zip" \
+     && unzip -o -j "$tmpdir/font.zip" "$pattern" -d "$tmpdir" >/dev/null 2>&1 \
+     && [ -s "$tmpdir/$pattern" ]; then
+    cp "$tmpdir/$pattern" "$TERMUX_DIR/font.ttf"
+    say "Font $label terpasang."
+  else
+    say "Font gagal diunduh; font lama tetap dipakai."
+  fi
+  rm -rf "$tmpdir"
+}
+
 install_display_tools() {
   say ""
   say "Memasang neofetch untuk logo NetHunter penuh + spek HP di sampingnya..."
@@ -333,6 +369,11 @@ install_distro() {
 restore_all() {
   say "Mengembalikan tampilan Termux seperti semula..."
   remove_block "$TERMUX_HOME/.bashrc"
+  if [ -f "$BACKUP_DIR/font.ttf.bak" ]; then
+    cp "$BACKUP_DIR/font.ttf.bak" "$TERMUX_DIR/font.ttf"
+  else
+    rm -f "$TERMUX_DIR/font.ttf"
+  fi
   for name in colors.properties termux.properties; do
     if [ -f "$BACKUP_DIR/$name.bak" ]; then
       cp "$BACKUP_DIR/$name.bak" "$TERMUX_DIR/$name"
@@ -375,8 +416,42 @@ EOF
     *) say "Pilihan tidak dikenal."; return 1 ;;
   esac
 
-  write_colors "$theme"
-  write_shell_theme "$theme"
+  say ""
+  say "Pilih font terminal:"
+  say "  1) JetBrainsMono Nerd Font [disarankan]"
+  say "  2) FiraCode Nerd Font"
+  say "  3) Hack Nerd Font"
+  say "  4) UbuntuMono Nerd Font"
+  say "  0) Font lama saja"
+  local font_choice
+  font_choice="$(ask 'Pilihan font [1]: ')"
+  font_choice="${font_choice:-1}"
+
+  say ""
+  say "Pilih warna font:"
+  say "  1) Hijau neon [disarankan]"
+  say "  2) Cyan"
+  say "  3) Putih"
+  say "  4) Kuning"
+  say "  5) Merah"
+  say "  6) Ungu"
+  say "  7) Oranye"
+  local color_choice font_color font_color_code
+  color_choice="$(ask 'Pilihan warna [1]: ')"
+  color_choice="${color_choice:-1}"
+  case "$color_choice" in
+    2) font_color="#00E5FF"; font_color_code="38;5;51" ;;
+    3) font_color="#FFFFFF"; font_color_code="38;5;15" ;;
+    4) font_color="#FFD75F"; font_color_code="38;5;221" ;;
+    5) font_color="#FF3131"; font_color_code="38;5;196" ;;
+    6) font_color="#B26BFF"; font_color_code="38;5;141" ;;
+    7) font_color="#FF8700"; font_color_code="38;5;208" ;;
+    *) font_color="#00FF66"; font_color_code="38;5;46" ;;
+  esac
+
+  write_colors "$theme" "$font_color"
+  install_font "$font_choice"
+  write_shell_theme "$theme" "$font_color_code"
 
   if command -v termux-reload-settings >/dev/null 2>&1; then
     termux-reload-settings || true
