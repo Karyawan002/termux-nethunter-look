@@ -186,7 +186,7 @@ __jangkung_prop() {
 
 __termux_look_banner() {
   if command -v neofetch >/dev/null 2>&1; then
-    neofetch --ascii_distro Kali --ascii_colors 1 1 1 1 1 1 --colors 2 7 2 2 2 7 --color_blocks off 2>/dev/null && return 0
+    neofetch --ascii_distro Kali --ascii_colors 1 1 1 1 1 1 --disable title underline --colors 1 1 1 1 1 1 --color_blocks off 2>/dev/null && return 0
   fi
   local model brand android sdk arch soc cores kernel shell_name
   local mem_total_kb mem_avail_kb mem_used_mb mem_total_mb
@@ -249,8 +249,6 @@ __termux_look_banner() {
   )
 
   local -a info=(
-    "\${TERMUX_LOOK_USER}@\${TERMUX_LOOK_HOST}"
-    "------------------------------"
     "OS      : Android \${android:-?} (SDK \${sdk:-?})"
     "HP      : \${brand:-?} \${model:-?}"
     "Chipset : \${soc:-?}"
@@ -279,7 +277,7 @@ __termux_look_banner() {
     for ((i=0; i<max; i++)); do
       logo_line="\${logo[i]:-}"
       info_line="\${info[i]:-}"
-      printf '\\033[1;${prompt_color}m%-38s\\033[0m %s\\n' "\$logo_line" "\$info_line"
+      printf '\\033[1;31m%-38s\\033[0m \\033[1;31m%s\\033[0m\\n' "\$logo_line" "\$info_line"
     done
   else
     for logo_line in "\${logo[@]}"; do
@@ -287,7 +285,7 @@ __termux_look_banner() {
     done
     printf '\\n'
     for info_line in "\${info[@]}"; do
-      printf '%s\\n' "\$info_line"
+      printf '\\033[1;31m%s\\033[0m\\n' "\$info_line"
     done
     printf '\\nTips: putar HP mendatar / cubit layar untuk zoom out agar spek tampil di samping logo.\\n'
   fi
